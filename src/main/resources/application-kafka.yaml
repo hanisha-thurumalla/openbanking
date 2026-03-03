@@ -1,0 +1,11 @@
+spring:
+  config:
+    activate:
+      on-profile: kafka
+
+app:
+  outbox:
+    relay:
+      enabled: true
+  kafka:
+    demo-consumer-enabled: true
