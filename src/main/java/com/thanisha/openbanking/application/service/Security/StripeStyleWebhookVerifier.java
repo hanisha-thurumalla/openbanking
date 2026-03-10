@@ -25,12 +25,9 @@ public class StripeStyleWebhookVerifier implements WebhookSignatureVerifier {
     @Override
     public VerifiedSignature parseAndVerify(String signatureHeader, String rawPayload) {
 
-        // ✅ check header exists
         if (signatureHeader == null || signatureHeader.isBlank()) {
             throw new BadRequestException("Missing Stripe-Signature header");
         }
-
-        // ✅ ADD - check minimum length
         if (signatureHeader.length() < 20) {
             throw new BadRequestException("Stripe-Signature header too short");
         }
@@ -50,29 +47,24 @@ public class StripeStyleWebhookVerifier implements WebhookSignatureVerifier {
             }
         }
 
-        // ✅ timestamp missing
         if (timestamp == -1) {
             throw new BadRequestException("Missing timestamp in Stripe-Signature");
         }
 
-        // ✅ ADD - timestamp must be positive
         if (timestamp <= 0) {
             throw new BadRequestException("Invalid timestamp value in Stripe-Signature");
         }
 
-        // ✅ signature missing
         if (receivedSig == null) {
             throw new BadRequestException("Missing v1 signature in Stripe-Signature");
         }
 
-        // ✅ ADD - signature must be exactly 64 chars (SHA-256 hex = 64 chars)
         if (receivedSig.length() != 64) {
             throw new BadRequestException(
                     "Invalid signature length. Expected 64 chars got: " + receivedSig.length()
             );
         }
 
-        // ✅ timestamp tolerance check
         long now = Instant.now().getEpochSecond();
         if (Math.abs(now - timestamp) > toleranceSeconds) {
             throw new BadRequestException(
@@ -81,7 +73,6 @@ public class StripeStyleWebhookVerifier implements WebhookSignatureVerifier {
             );
         }
 
-        // ✅ compute and compare HMAC
         String payload = timestamp + "." + rawPayload;
         String expectedSig = computeHmac(payload);
 
@@ -101,7 +92,6 @@ public class StripeStyleWebhookVerifier implements WebhookSignatureVerifier {
             mac.init(keySpec);
             byte[] hash = mac.doFinal(payload.getBytes(StandardCharsets.UTF_8));
 
-            // convert to hex string
             StringBuilder sb = new StringBuilder();
             for (byte b : hash) {
                 sb.append(String.format("%02x", b));
